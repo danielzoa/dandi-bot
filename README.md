@@ -1,247 +1,149 @@
-# 🤖 DanDi Bot — AI Trading Assistant
+# DanDi Bot
 
-> Assistente de investimentos inteligente com múltiplos agentes de IA para análise de ações, criptomoedas e mercados globais.
+**A market research interface connecting a Flutter application to Python AI workflows.**
 
-![Flutter](https://img.shields.io/badge/Flutter-02569B?style=for-the-badge&logo=flutter&logoColor=white)
-![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white)
-![Python](https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white)
-![TradingAgents](https://img.shields.io/badge/TradingAgents-FF6B35?style=for-the-badge)
+Built by [Daniel Dornelles Avramidis](https://github.com/danielzoa), an independent developer from Brazil.
 
-## 📋 Visão Geral
+[Run locally](#run-locally) · [Architecture](docs/ARCHITECTURE_FOR_AI.md) · [Web deployment](docs/CLOUDFLARE_PAGES.md) · [Contributing](CONTRIBUTING.md) · [Português](#em-português)
 
-O DanDi Bot é uma aplicação desktop/web construída com **Flutter** que se conecta ao framework **TradingAgents** (multi-agent LLM) para fornecer análises de trading em tempo real.
+## What the project explores
 
-### Arquitetura
+DanDi Bot brings market browsing, a simulated portfolio, financial chat, and agent analysis into one interface. The Flutter frontend connects to a FastAPI bridge, a lightweight financial chat graph, and the separate [TradingAgents](https://github.com/TauricResearch/TradingAgents) framework.
 
-```
-┌─────────────────────────────────────────────────┐
-│              Flutter Frontend                    │
-│  (Desktop Windows / Web)                        │
-│                                                  │
-│  ┌──────────┐ ┌──────────┐ ┌──────────────────┐ │
-│  │  Chat    │ │ Markets  │ │  Portfolio       │ │
-│  │  Screen  │ │ Explorer │ │  Manager         │ │
-│  └────┬─────┘ └──────────┘ └──────────────────┘ │
-│       │                                          │
-│  ┌────▼──────────────────────────────────────┐  │
-│  │  TradingAgentsApiService (HTTP client)    │  │
-│  │  → health / chat / analyze / poll         │  │
-│  └────┬──────────────────────────────────────┘  │
-└───────┼──────────────────────────────────────────┘
-        │ HTTP :8000
-┌───────▼──────────────────────────────────────────┐
-│            api_server.py (FastAPI)                │
-│                                                   │
-│  /api/health    → status do servidor              │
-│  /api/chat      → parse ticker + dispara análise  │
-│  /api/analyze   → análise direta por ticker/data  │
-│  /api/status    → polling de job                  │
-│  /api/stream    → SSE em tempo real               │
-│  /api/providers → LLMs disponíveis                │
-│  /api/diagnostics → diagnóstico completo          │
-└───────┬──────────────────────────────────────────┘
-        │
-┌───────▼──────────────────────────────────────────┐
-│         TradingAgents Framework                   │
-│  (github.com/TauricResearch/TradingAgents)       │
-│                                                   │
-│  Analysts: Market, News, Fundamentals, Sentiment │
-│  Researchers: Bull, Bear                          │
-│  Managers: Research, Portfolio                    │
-│  Risk: Aggressive, Conservative, Neutral Debator │
-│  Trader: Final decision maker                     │
-└──────────────────────────────────────────────────┘
-```
+The project includes mock data and fallback responses. A working interface or an `ok` health response does not establish that live quotes or a model-backed analysis are available.
 
-## 🚀 Setup Rápido
+## Main components
 
-### Pré-requisitos
+| Component | Responsibility |
+|---|---|
+| Flutter application | Screens, market browsing, chat, simulated portfolio, local history |
+| `api_server.py` | FastAPI bridge, analysis jobs, news, diagnostics |
+| `financial_chat_graph.py` | Financial chat with analyst roles and synthesis |
+| TradingAgents | Upstream multi-agent research and debate framework |
+| `brazil_*_service.py`, `brapi_fundamentals_service.py` | Brazilian market context and supporting data |
 
-- **Flutter SDK** ≥ 3.x
-- **Python** ≥ 3.10
-- **Git**
-- Uma API key de LLM (OpenAI, Google Gemini, Anthropic, etc.)
+The standard analysis screen and the full TradingAgents workflow use different paths. See [the architecture reference](docs/ARCHITECTURE_FOR_AI.md) before changing their behavior.
 
-### 1. Clone o repositório
+## Run locally
+
+### 1. Get the source
 
 ```bash
-git clone https://github.com/SEU_USUARIO/dandi-bot.git
+git clone https://github.com/danielzoa/dandi-bot.git
 cd dandi-bot
 ```
 
-### 2. Setup do Backend
+Use a Flutter SDK compatible with `pubspec.yaml`, Python compatible with the selected backend dependencies, and Git.
+
+### 2. Explore the frontend
 
 ```bash
-# Clone TradingAgents dentro do projeto
-git clone https://github.com/TauricResearch/TradingAgents.git
-
-# Crie o venv e instale dependências
-cd TradingAgents
-python -m venv venv
-.\venv\Scripts\activate   # Windows
-pip install . fastapi "uvicorn[standard]"
-
-# Configure sua API key
-cp .env.example .env
-# Edite .env e adicione sua chave (ex: GOOGLE_API_KEY=sua_chave_aqui)
-
-# Copie o servidor API
-copy ..\api_server.py .
-
-# Inicie o backend
-uvicorn api_server:app --reload --port 8000
-```
-
-Ou use o script automatizado:
-```bash
-SETUP_BACKEND.bat
-```
-
-### 3. Setup do Frontend (Flutter)
-
-```bash
-# Na raiz do projeto
 flutter pub get
-flutter run -d windows    # Desktop
-flutter run -d chrome      # Web
+flutter run -d chrome
 ```
 
-### 4. Build para distribuição
+For Windows desktop development on Windows:
 
 ```bash
-# Windows Desktop
-flutter build windows --release
-
-# Web
-flutter build web --release
+flutter run -d windows
 ```
 
-### Deploy no Cloudflare Pages
+Mock and fallback paths are included. Live market data depends on external services, and model-backed features require provider configuration.
 
-O Cloudflare Pages hospeda o frontend Flutter Web. O backend FastAPI
-(`api_server.py`) continua em um host Python separado.
+### 3. Start the Python backend
 
-Configuracao recomendada no Cloudflare Pages:
+From the repository root:
 
-```txt
-Build command: bash scripts/build_cloudflare_pages.sh
-Build output directory: build/web
-Environment variable: DANDI_BACKEND_URL=https://SEU-BACKEND-PUBLICO
+```bash
+python -m venv .venv
 ```
 
-O projeto inclui:
+Activate it:
 
-- `web/_redirects` para fallback de SPA;
-- `functions/api/tradingview/[[path]].js` para preservar o proxy
-  `/api/tradingview/*`;
-- `docs/CLOUDFLARE_PAGES.md` com o checklist de publicacao.
-
-No host do backend, configure `DANDI_CORS_ORIGINS` com os dominios do frontend:
-
-```txt
-https://seu-projeto.pages.dev,https://seu-dominio.com
+```powershell
+# Windows PowerShell
+.\.venv\Scripts\Activate.ps1
 ```
 
-## 🔑 Configuração de API Keys
-
-Edite o arquivo `TradingAgents/.env`:
-
-| Provider | Variável | Modelos |
-|----------|----------|---------|
-| OpenAI | `OPENAI_API_KEY` | gpt-4o, gpt-4o-mini |
-| Google | `GOOGLE_API_KEY` | gemini-2.5-pro, gemini-2.0-flash |
-| Anthropic | `ANTHROPIC_API_KEY` | claude-sonnet-4-6, claude-haiku-4-5 |
-| DeepSeek | `DEEPSEEK_API_KEY` | deepseek-reasoner, deepseek-chat |
-| xAI | `XAI_API_KEY` | grok-3, grok-3-mini |
-| OpenRouter | `OPENROUTER_API_KEY` | llama-3.3-70b |
-
-## 🧩 Agentes de Trading
-
-O DanDi Bot usa o framework **TradingAgents** com os seguintes agentes:
-
-### 📊 Analistas
-- **Market Analyst** — dados de mercado e indicadores técnicos
-- **News Analyst** — notícias relevantes e transações de insiders
-- **Fundamentals Analyst** — balanços, fluxo de caixa, demonstrações
-- **Sentiment Analyst** — análise de sentimento de mercado
-
-### 🔬 Pesquisadores
-- **Bull Researcher** — argumentos a favor (compra)
-- **Bear Researcher** — argumentos contra (venda)
-
-### 👔 Gerentes
-- **Research Manager** — coordena analistas
-- **Portfolio Manager** — decisões finais de portfólio
-
-### ⚖️ Gestão de Risco
-- **Aggressive Debator** — perspectiva de alto risco/retorno
-- **Conservative Debator** — perspectiva conservadora
-- **Neutral Debator** — perspectiva equilibrada
-
-### 💹 Trader
-- **Trader** — executa a decisão final de trading
-
-## 📡 API Endpoints
-
-| Método | Endpoint | Descrição |
-|--------|----------|-----------|
-| GET | `/api/health` | Health check do servidor |
-| POST | `/api/chat` | Chat com parsing de ticker |
-| POST | `/api/v1/chat` | Chat LangGraph com porteiro, analistas, relator e historico |
-| POST | `/api/analyze` | Análise direta por ticker |
-| GET | `/api/status/{job_id}` | Status de um job |
-| GET | `/api/stream/{job_id}` | Stream SSE de um job |
-| GET | `/api/providers` | LLMs disponíveis |
-| GET | `/api/diagnostics` | Diagnóstico do ambiente |
-| GET | `/api/jobs` | Lista de jobs recentes |
-
-### Chat financeiro LangGraph
-
-Configure `GOOGLE_API_KEY` ou `GEMINI_API_KEY` antes de iniciar o backend.
-O endpoint mantem as ultimas mensagens por `session_id` e tambem aceita um
-historico explicito:
-
-```json
-{
-  "message": "Analise os riscos de PETR4.",
-  "session_id": "usuario-123",
-  "history": [
-    {"role": "user", "content": "Quero analisar empresas brasileiras."},
-    {"role": "assistant", "content": "Vamos comparar fundamentos e riscos."}
-  ]
-}
+```bash
+# macOS / Linux
+source .venv/bin/activate
 ```
 
-## 🛠️ Estrutura do Projeto
+Then install the tracked backend dependencies and start the tracked bridge:
 
-```
-DanDi Bot/
-├── lib/                          # Flutter app source
-│   ├── enums/                    # Enumerações
-│   ├── models/                   # Modelos de dados
-│   ├── mock/                     # Dados mock
-│   ├── screens/                  # Telas (Chat, Markets, etc.)
-│   ├── services/                 # Serviços e controladores
-│   │   ├── app_controller.dart   # Controlador principal
-│   │   ├── trading_agents_api_service.dart  # Client HTTP do backend
-│   │   ├── mock_chat_service.dart           # Chat com fallback 3-tier
-│   │   └── ...
-│   ├── utils/                    # Utilitários
-│   └── widgets/                  # Widgets reutilizáveis
-├── api_server.py                 # Servidor FastAPI (bridge)
-├── SETUP_BACKEND.bat             # Script de setup automatizado
-├── pubspec.yaml                  # Dependências Flutter
-├── web/                          # Assets web
-├── windows/                      # Config Windows
-└── TradingAgents/                # (clonado separadamente)
+```bash
+python -m pip install -r backend_requirements.txt
+python -m uvicorn api_server:app --host 127.0.0.1 --port 8000
 ```
 
-## 📝 Licença
+The dependency file installs TradingAgents from its upstream Git repository. That upstream version can change independently of this project.
 
-MIT License
+- Health: http://127.0.0.1:8000/api/health
+- Interactive API documentation: http://127.0.0.1:8000/docs
+- Diagnostics: http://127.0.0.1:8000/api/diagnostics
 
-## 🤝 Créditos
+Check both backend reachability and provider configuration before describing a feature as connected. The health endpoint also exposes whether TradingAgents imported successfully.
 
-- **TradingAgents** — [TauricResearch/TradingAgents](https://github.com/TauricResearch/TradingAgents)
-- **Flutter** — Google
-- **FastAPI** — Sebastián Ramírez
+`SETUP_BACKEND.bat` is an alternative Windows setup flow that clones TradingAgents separately and copies bridge files into that directory. The tracked root files remain the source of truth.
+
+### 4. Configure provider-backed features
+
+For lightweight financial chat, configure `GOOGLE_API_KEY` or `GEMINI_API_KEY` in the backend environment or a local `.env` before startup. Other TradingAgents workflows use the credentials required by the selected upstream provider.
+
+Keep API credentials out of Git, screenshots, and browser build variables. Provider requests may incur charges under your own API plan; local mock responses do not establish that a provider is connected.
+
+For a frontend targeting a specific backend:
+
+```bash
+flutter run -d chrome --dart-define=DANDI_BACKEND_URL=http://127.0.0.1:8000
+```
+
+The repository's documented web destination is [dandi-bot.pages.dev](https://dandi-bot.pages.dev/). Availability and connected-provider behavior must be verified separately.
+
+## Development checks
+
+From the repository root, with the respective dependencies installed:
+
+```bash
+flutter analyze
+flutter test
+python -m unittest discover -s python_tests
+```
+
+These are validation commands, not a claim that this checkout has passed them.
+
+For builds and hosting configuration, see [Cloudflare Pages notes](docs/CLOUDFLARE_PAGES.md). The Python backend requires a separate Python runtime; a static frontend deployment alone does not host FastAPI.
+
+## Repository map
+
+| Path | Purpose |
+|---|---|
+| `lib/screens/` | User-facing screens |
+| `lib/services/` | State, APIs, market data, storage, and fallback logic |
+| `lib/models/` | Shared domain models |
+| `lib/mock/` | Local demonstration data |
+| `api_server.py` | Tracked backend entry point |
+| `python_tests/` and `test/` | Python and Flutter tests |
+| `functions/` | Web edge integrations |
+| `docs/` | Architecture and deployment references |
+
+## Next improvements
+
+- Add real screenshots with their connected or demo mode identified.
+- Record a reproducible setup and test result for a specific commit.
+- Document live-data sources and timestamps in demonstration material.
+- Review the Windows setup script against the root-based backend flow.
+- Resolve the existing license documentation gap.
+
+## License and credits
+
+The existing project README declared **MIT License**. A standalone license text is not currently included; this documentation update does not change the licensing terms or establish licensing completeness. Upstream dependencies retain their own licenses.
+
+Credits: [TradingAgents](https://github.com/TauricResearch/TradingAgents), Flutter, FastAPI, and the libraries listed in the dependency manifests.
+
+## Em português
+
+DanDi Bot reúne consulta de mercados, carteira simulada, chat financeiro e fluxos de análise com agentes. O projeto usa Flutter no frontend e FastAPI no backend, com integração ao TradingAgents.
+
+A interface inclui dados e respostas de demonstração quando serviços estão indisponíveis. As instruções acima distinguem a exploração do frontend, a conexão do backend e os recursos que dependem de provedores externos. O foco é pesquisa e simulação.
