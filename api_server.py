@@ -521,7 +521,7 @@ async def list_providers():
              "deep": "gpt-4o",         "quick": "gpt-4o-mini",
              "env": "OPENAI_API_KEY"},
             {"id": "anthropic",  "name": "Anthropic (Claude)",
-             "deep": "claude-sonnet-4-6", "quick": "claude-haiku-4-5-20251001",
+             "deep": "claude-sonnet-5-6", "quick": "claude-haiku-5-5",
              "env": "ANTHROPIC_API_KEY"},
             {"id": "google",     "name": "Google (Gemini)",
              "deep": "gemini-2.5-pro",  "quick": "gemini-2.0-flash",
